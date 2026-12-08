@@ -19,6 +19,7 @@
 package org.apache.fineract;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.fineract.config.properties.CorsProperties;
 import org.apache.fineract.core.service.TenantAwareHeaderFilter;
 import org.apache.fineract.organisation.tenant.TenantServerConnectionRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,21 +90,15 @@ public class ServerApplication {
     }
 
     @Bean
-    public FilterRegistrationBean corsFilter() {
+    public FilterRegistrationBean<CorsFilter> corsFilter(CorsProperties corsProperties) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        // addAllowedOriginPattern, not addAllowedOrigin: since Spring 5.3 the literal "*"
-        // together with allowCredentials(true) is rejected at request time
-        // ("When allowCredentials is true, allowedOrigins cannot contain the special
-        // value \"*\""), which would turn every cross-origin call from the web console
-        // into a 500. The pattern form allows the same set of origins and echoes the
-        // caller's Origin back, which is what a credentialed request needs.
-        config.addAllowedOriginPattern("*");
+        config.setAllowedOrigins(corsProperties.allowedOrigins());
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
-        FilterRegistrationBean bean = new FilterRegistrationBean(new CorsFilter(source));
+        FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(source));
         bean.setOrder(securityFilterOrder - 5);
         return bean;
     }

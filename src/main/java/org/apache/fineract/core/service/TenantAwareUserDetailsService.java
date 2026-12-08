@@ -34,7 +34,13 @@ public class TenantAwareUserDetailsService implements UserDetailsService {
     private AppUserRepository appUserRepository;
 
     @Override
-    @Cacheable(cacheNames = CACHE_USER_BY_NAME)
+    @Cacheable(
+            cacheNames = CACHE_USER_BY_NAME,
+            key = "new org.springframework.cache.interceptor.SimpleKey("
+                    + "T(org.apache.fineract.core.service.ThreadLocalContextUtil).getTenant().getSchemaName(), #username)",
+            condition = "T(org.apache.fineract.core.service.ThreadLocalContextUtil).getTenant() != null"
+                    + " && T(org.apache.fineract.core.service.ThreadLocalContextUtil).getTenant().getSchemaName() != null"
+    )
     public UserDetails loadUserByUsername(final String username) {
         return appUserRepository.findAppUserByName(username);
     }

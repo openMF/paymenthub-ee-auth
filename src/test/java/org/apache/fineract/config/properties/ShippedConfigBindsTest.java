@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 class ShippedConfigBindsTest {
 
     @Configuration(proxyBeanMethods = false)
-    @EnableConfigurationProperties({ FineractDatasourceProperties.class, TokenProperties.class })
+    @EnableConfigurationProperties({ FineractDatasourceProperties.class, TokenProperties.class, CorsProperties.class })
     static class AllRecords {}
 
     @Configuration(proxyBeanMethods = false)
@@ -31,9 +31,13 @@ class ShippedConfigBindsTest {
     @EnableConfigurationProperties(TokenProperties.class)
     static class OnlyToken {}
 
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(CorsProperties.class)
+    static class OnlyCors {}
+
     /** One configuration class per record, keyed by the prefix that record binds. */
     private static final Map<String, Class<?>> ONE_RECORD_EACH = Map.of("fineract.datasource", OnlyDatasource.class, "token",
-            OnlyToken.class);
+            OnlyToken.class, "cors", OnlyCors.class);
 
     private ApplicationContextRunner runner() {
         return new ApplicationContextRunner().withConfiguration(
@@ -62,6 +66,8 @@ class ShippedConfigBindsTest {
             // kept as text, because they are passed on as text to the tenant schema migrations
             assertThat(token.access().validitySeconds()).isEqualTo("600");
             assertThat(token.refresh().validitySeconds()).isEqualTo("43200");
+            CorsProperties cors = context.getBean(CorsProperties.class);
+            assertThat(cors.allowedOrigins()).isEmpty();
         });
     }
 
@@ -105,5 +111,30 @@ class ShippedConfigBindsTest {
                     assertThat(context).hasNotFailed();
                     assertThat(context.getBean(TokenProperties.class).access().validitySeconds()).isEmpty();
                 });
+    }
+
+    @Test
+    void corsAllowedOriginsBindsAndTrimsCommaSeparatedList() {
+        runner().withUserConfiguration(OnlyCors.class)
+                .withPropertyValues("cors.allowed-origins=https://ops.example.com, https://admin.example.com")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(CorsProperties.class).allowedOrigins())
+                            .containsExactly("https://ops.example.com", "https://admin.example.com");
+                });
+    }
+
+    @Test
+    void wildcardCorsOriginFailsStartup() {
+        for (String wildcard : new String[] { "*", "https://*.example.com" }) {
+            runner().withUserConfiguration(OnlyCors.class)
+                    .withPropertyValues("cors.allowed-origins=" + wildcard)
+                    .run(context -> {
+                        assertThat(context).as("wildcard '%s' must be rejected", wildcard).hasFailed();
+                        assertThat(context.getStartupFailure())
+                                .hasStackTraceContaining("BindValidationException")
+                                .hasStackTraceContaining("Binding validation errors on cors");
+                    });
+        }
     }
 }

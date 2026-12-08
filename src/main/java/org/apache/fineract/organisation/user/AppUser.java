@@ -19,6 +19,7 @@
 package org.apache.fineract.organisation.user;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.apache.fineract.organisation.office.Office;
 import org.apache.fineract.organisation.parent.AbstractPersistableCustom;
 import org.apache.fineract.organisation.permission.Permission;
@@ -62,6 +63,7 @@ public class AppUser extends AbstractPersistableCustom<Long> implements UserDeta
     @Column(name = "lastname", nullable = false, length = 100)
     private String lastname;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password", nullable = false)
     private String password;
 

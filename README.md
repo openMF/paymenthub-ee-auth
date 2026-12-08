@@ -60,6 +60,11 @@ service name inside a Payment Hub EE deployment; override them for a local run:
 Spring's relaxed binding means each of these can also be set as an environment variable, for
 example `FINERACT_DATASOURCE_CORE_HOST`.
 
+Cross-origin browser requests are denied by default (`cors.allowed-origins=` is empty). Any
+deployment serving a browser web console on another origin must configure an explicit
+comma-separated allow-list (with no wildcards) via `cors.allowed-origins` or
+`CORS_ALLOWED_ORIGINS`.
+
 Tokens are signed with the RSA key pair in `src/main/resources` (`jwt.pem` and `jwt_pub.pem`).
 Those files are a development key pair, committed so the service starts out of the box. **A real
 deployment must supply its own**, because anything holding the private key can mint a token that
